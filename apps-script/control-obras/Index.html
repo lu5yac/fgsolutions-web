@@ -191,8 +191,14 @@ async function createUser(){
 async function refreshUsers(){
   try{
     const users=await rawCall('apiListUsers',AUTH_TOKEN);
-    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td>${u.status==='Activo' && u.role!=='SUPERADMIN'?'<button class="danger" onclick="deactivateUser(\\''+esc(u.id)+'\\')">Desactivar</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
+    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><button class="secondary" onclick="updateUserDni('${esc(u.id)}')">Editar DNI</button> ${u.status==='Activo' && u.role!=='SUPERADMIN' ? `<button class="danger" onclick="deactivateUser('${esc(u.id)}')">Desactivar</button>` : '—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
   }catch(e){msg(errorText(e),true);}
+}
+async function updateUserDni(id){
+  const dni=prompt('Ingresá el DNI del usuario (7 u 8 números):');
+  if(dni===null)return;
+  try{await rawCall('apiUpdateUserDni',AUTH_TOKEN,id,dni);msg('DNI actualizado correctamente.');await refreshUsers();}
+  catch(e){msg(errorText(e),true);}
 }
 async function deactivateUser(id){
   if(!confirm('¿Desactivar este usuario? No podrá volver a ingresar, pero se conservarán sus registros e historial.'))return;
