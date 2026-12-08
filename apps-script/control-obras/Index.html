@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{--navy:#0A1628;--blue:#17365D;--gold:#C9A227;--bg:#f3f5f8;--ink:#172033;--muted:#667085}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+    header{background:linear-gradient(110deg,var(--navy),#17365D);color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    header h1{font-size:20px;margin:0} header small{color:#d7dfeb}
+    .wrap{max-width:1280px;margin:auto;padding:18px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    button,.btn{border:0;border-radius:9px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+    button.secondary{background:#e4e9f0;color:var(--navy)} button.gold{background:var(--gold);color:#171717}
+    button.danger{background:#a83232} button:disabled{opacity:.5;cursor:wait}
+    .tab.active{background:var(--gold);color:#161616}
+    .panel{background:white;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #14213d0d}
+    h2{font-size:18px;margin:0 0 14px;color:var(--navy)}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+    .stat{background:white;border-radius:12px;padding:15px;border-left:4px solid var(--gold);box-shadow:0 3px 14px #14213d0a}
+    .stat span{font-size:12px;color:var(--muted);font-weight:700}
+    .stat b{font-size:25px;display:block;color:var(--navy);margin-top:5px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+    input,select,textarea{width:100%;padding:11px;border:1px solid #d6dce5;border-radius:8px;font:inherit;background:white;color:var(--ink)}
+    input:focus,select:focus{outline:2px solid #c9a22755;border-color:var(--gold)}
+    textarea{min-height:70px;resize:vertical}
+    .field{min-width:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #e7ebf0;vertical-align:middle;white-space:nowrap}
+    th{background:#f0f3f7;color:var(--navy);font-size:12px}
+    tbody tr:hover{background:#fafbfd}
+    .tablewrap{overflow-x:auto;margin-top:12px;border:1px solid #e7ebf0;border-radius:9px}
+    .hint{color:var(--muted);font-size:12px;line-height:1.5}
+    .hidden{display:none!important}.badge{display:inline-block;border-radius:20px;padding:4px 8px;background:#edf2f7;font-size:11px}
+    .row-actions{display:flex;gap:5px}.row-actions button{padding:7px 9px;font-size:11px}
+    .status{padding:10px 13px;border-radius:8px;background:#e7f4e8;color:#246331;margin-bottom:12px;display:none}
+    .status.error{background:#fdeaea;color:#8b2222}
+    .empty{text-align:center;color:var(--muted);padding:22px}
+    .number{text-align:right;font-variant-numeric:tabular-nums}
+    @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:520px){.wrap{padding:10px}.panel{padding:13px}.grid{grid-template-columns:1fr 1fr}.grid .wide{grid-column:span 2}header{padding:15px}.stats{gap:8px}.stat{padding:11px}.stat b{font-size:21px}.tabs button{flex:1;padding:10px 8px;font-size:12px}}
+    @media print{header,.tabs,.no-print,.actions{display:none!important}body{background:white}.wrap{max-width:none;padding:0}.panel{box-shadow:none;padding:0}.tablewrap{overflow:visible;border:0}table{font-size:10px}th,td{white-space:normal}}
+  .auditdetail{max-width:520px;white-space:normal}.auditdetail pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f8;padding:8px;border-radius:6px;font-size:11px;max-height:180px;overflow:auto}details summary{cursor:pointer;color:var(--blue);font-weight:700}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>FG SOLUTIONS | CONTROL DE OBRAS</h1><small>Asistencia · Asignación · Cierre quincenal</small></div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><select id="companyPicker" class="hidden" style="width:auto;max-width:220px" onchange="changeCompany()"></select><span id="connection">Acceso requerido</span> <button id="logoutBtn" class="secondary hidden" onclick="doLogout()">Salir</button></div>
+</header>
+<section id="loginPanel" style="max-width:440px;margin:8vh auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 8px 35px #14213d18">
+<h2 style="margin-bottom:8px">Acceso a FG Solutions</h2><p class="hint">Ingresá con el correo y la contraseña que te asignó el administrador.</p>
+<div style="margin:18px 0"><label>Correo electrónico</label><input id="loginEmail" type="email" autocomplete="username" placeholder="usuario@empresa.com"></div>
+<div style="margin:18px 0"><label>Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Contraseña"></div>
+<button id="loginBtn" style="width:100%" onclick="doLogin()">Ingresar</button><p id="loginError" class="hint" style="color:#a83232;margin-top:12px"></p>
+</section>
+<div id="appPanel" class="hidden"><div class="wrap">
+  <div id="message" class="status" role="status"></div>
+  <div class="stats">
+    <div class="stat"><span>PERSONAL ACTIVO</span><b id="sEmp">0</b></div>
+    <div class="stat"><span>OBRAS ACTIVAS</span><b id="sWorks">0</b></div>
+    <div class="stat"><span>REGISTROS DEL PERÍODO</span><b id="sRecords">0</b></div>
+    <div class="stat"><span>HORAS REGISTRADAS</span><b id="sHours">0</b></div>
+  </div>
+
+  <nav class="tabs no-print">
+    <button class="tab active" data-tab="daily">Asistencia diaria</button>
+    <button class="tab secondary" data-tab="report">Cierre quincenal</button>
+    <button class="tab secondary" data-tab="people">Personal</button>
+    <button class="tab secondary" data-tab="works">Obras</button>
+    <button class="tab secondary" data-tab="audit">Historial de cambios</button>
+    <button class="tab secondary" data-tab="admin" id="adminTab">Administración</button>
+  </nav>
+
+  <section id="daily" class="panel">
+    <h2>Registrar jornada / asistencia</h2>
+    <input type="hidden" id="attId">
+    <div class="grid">
+      <div class="field"><label>Fecha</label><input type="date" id="date"></div>
+      <div class="field"><label>Empleado</label><select id="employee"></select></div>
+      <div class="field"><label>Obra afectada</label><select id="work"></select></div>
+      <div class="field"><label>Estado</label><select id="state"><option>Trabajó</option><option>Ausente</option><option>Permiso</option><option>Vacaciones</option><option>Franco</option></select></div>
+      <div class="field"><label>Hora de entrada</label><input type="time" id="start"></div>
+      <div class="field"><label>Hora de salida</label><input type="time" id="end"></div>
+      <div class="field"><label>Pausa (minutos)</label><input type="number" id="breakMin" min="0" value="0"></div>
+      <div class="field"><label>Responsable / encargado</label><input id="responsible" placeholder="Nombre del encargado"></div>
+      <div class="field wide"><label>Observaciones</label><input id="notes" placeholder="Novedades, tareas, aclaraciones..."></div>
+    </div>
+    <div class="actions no-print"><button class="gold" id="saveAttBtn" onclick="saveAttendance()">Guardar registro</button><button class="secondary" onclick="clearAttendance()">Limpiar</button></div>
+    <p class="hint">Cargá un único registro por empleado y por día. Si una persona trabaja en más de una obra durante la misma jornada, registrá una sola obra principal y detallá la distribución en Observaciones.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Fecha</th><th>Empleado</th><th>Obra</th><th>Estado</th><th>Horario</th><th class="number">Horas</th><th class="no-print">Acciones</th></tr></thead>
+      <tbody id="attendanceRows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="report" class="panel hidden">
+    <h2>Informe de cierre quincenal</h2>
+    <div class="grid no-print">
+      <div class="field"><label>Desde</label><input type="date" id="from"></div>
+      <div class="field"><label>Hasta</label><input type="date" id="to"></div>
+      <div class="field"><label>Filtrar por obra</label><select id="reportWork"></select></div>
+      <div class="field"><label>Empleado</label><select id="reportEmployee"></select></div>
+    </div>
+    <div class="actions no-print"><button onclick="renderReport()">Actualizar informe</button><button class="secondary" onclick="window.print()">Imprimir / Guardar PDF</button><button class="secondary" onclick="downloadCSV()">Exportar CSV</button></div>
+    <div id="reportSummary" class="hint" style="margin:14px 0"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Empleado</th><th>Obra</th><th>Días trabajados</th><th class="number">Horas</th><th>Ausencias</th><th>Permisos</th><th>Vacaciones</th><th>Francos</th></tr></thead>
+      <tbody id="reportRows"></tbody>
+    </table></div>
+    <p class="hint">El informe se calcula con los registros cargados. Verificá novedades y conformidad antes de usarlo como respaldo para liquidación.</p>
+  </section>
+
+  <section id="people" class="panel hidden">
+    <h2>Maestro de personal</h2><input type="hidden" id="empId">
+    <div class="grid">
+      <div class="field wide"><label>Apellido y nombre</label><input id="empName" placeholder="Nombre completo"></div>
+      <div class="field"><label>Categoría / oficio</label><input id="empCategory" placeholder="Oficial, ayudante..."></div>
+      <div class="field"><label>DNI (opcional)</label><input id="empDni"></div>
+      <div class="field"><label>Estado</label><select id="empStatus"><option>Activo</option><option>Inactivo</option></select></div>
+    </div>
+    <div class="actions no-print"><button class="gold" onclick="saveEmployee()">Guardar empleado</button><button class="secondary" onclick="clearEmployee()">Limpiar</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Empleado</th><th>Categoría</th><th>DNI</th><th>Estado</th><th class="no-print">Acciones</th></tr></thead><tbody id="peopleRows"></tbody></table></div>
+  </section>
+
+  <section id="works" class="panel hidden">
+    <h2>Maestro de obras</h2><input type="hidden" id="workId">
+    <div class="grid">
+      <div class="field wide"><label>Nombre de la obra / proyecto</label><input id="workName" placeholder="Ej. Escuela / Viviendas / Obra vial"></div>
+      <div class="field"><label>Ubicación</label><input id="workLocation"></div>
+      <div class="field"><label>Cliente / comitente</label><input id="workClient"></div>
+      <div class="field"><label>Estado</label><select id="workStatus"><option>Activa</option><option>Suspendida</option><option>Finalizada</option></select></div>
+    </div>
+    <div class="actions no-print"><button class="gold" onclick="saveWork()">Guardar obra</button><button class="secondary" onclick="clearWork()">Limpiar</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Obra</th><th>Ubicación</th><th>Cliente</th><th>Estado</th><th class="no-print">Acciones</th></tr></thead><tbody id="workRows"></tbody></table></div>
+  </section>
+  <section id="audit" class="panel hidden">
+    <div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Historial de cambios</h2><button class="secondary" onclick="loadAudit()">Actualizar historial</button></div>
+    <p class="hint">Registra altas, modificaciones y bajas realizadas desde la aplicación. En cada movimiento conserva una copia de los datos anteriores y posteriores. Las bajas siguen desapareciendo de las listas operativas, pero quedan documentadas aquí.</p>
+    <div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Sección</th><th>Registro</th><th>Detalle</th></tr></thead><tbody id="auditRows"><tr><td colspan="6" class="empty">Abrí esta sección para consultar el historial.</td></tr></tbody></table></div>
+  </section>
+
+  <section id="admin" class="panel hidden">
+    <h2>Administración de accesos</h2>
+    <p class="hint">Creá usuarios con permisos limitados. Las contraseñas deben tener al menos 14 caracteres. El perfil Consulta solo puede visualizar información.</p>
+    <div class="grid">
+      <div class="field"><label>Nombre</label><input id="newUserName" placeholder="Nombre y apellido"></div>
+      <div class="field"><label>Correo</label><input id="newUserEmail" type="email" placeholder="usuario@empresa.com"></div>
+      <div class="field"><label>Contraseña inicial</label><input id="newUserPassword" type="password" placeholder="Mínimo 14 caracteres"></div>
+      <div class="field"><label>Perfil</label><select id="newUserRole"><option value="OPERADOR">Operador</option><option value="CONSULTA">Consulta</option><option value="ADMIN_EMPRESA">Administrador de empresa</option></select></div>
+    </div>
+    <div class="actions"><button class="gold" onclick="createUser()">Crear usuario</button><button class="secondary" onclick="refreshUsers()">Actualizar usuarios</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th>Estado</th></tr></thead><tbody id="userRows"><tr><td colspan="4" class="empty">Consultá los usuarios.</td></tr></tbody></table></div>
+    <div id="companyAdminBox" class="hidden" style="border-top:1px solid #e7ebf0;margin-top:20px;padding-top:18px">
+      <h2>Alta de empresa</h2><p class="hint">Cada empresa nueva tendrá una hoja de cálculo independiente.</p>
+      <div class="grid"><div class="field"><label>Nombre de empresa</label><input id="newCompanyName"></div><div class="field"><label>Correo administrador</label><input id="newCompanyEmail" type="email"></div><div class="field"><label>Contraseña administrador (14+)</label><input id="newCompanyPassword" type="password"></div><div class="field"><label>Nombre administrador</label><input id="newCompanyAdminName"></div></div>
+      <div class="actions"><button class="gold" onclick="createCompany()">Crear empresa</button></div>
+    </div>
+  </section>
+  <p class="hint no-print">Los datos se guardan en una hoja de cálculo de Google asociada a la aplicación. Los encargados pueden ingresar desde el navegador de sus celulares usando el mismo enlace.</p>
+</div>
+
+</div>
+<script>
+let DATA={employees:[],works:[],attendance:[]};
+let AUDIT=[];
+const $=id=>document.getElementById(id);
+let AUTH_TOKEN=sessionStorage.getItem('FG_TOKEN')||'';
+const API_MAP={getData:'apiGetData',saveEmployee:'apiSaveEmployee',saveWork:'apiSaveWork',saveAttendance:'apiSaveAttendance',deleteRecord:'apiDeleteRecord',getAuditData:'apiGetAuditData'};
+function rawCall(fn,...args){return new Promise((resolve,reject)=>{const r=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);r[fn](...args);});}
+function call(fn,arg){const api=API_MAP[fn]||fn;return rawCall(api,AUTH_TOKEN,...(arg===undefined?[]:[arg]));}
+async function doLogin(){const b=$('loginBtn');b.disabled=true;b.textContent='Verificando...';$('loginError').textContent='';try{const r=await rawCall('login',$('loginEmail').value,$('loginPassword').value);AUTH_TOKEN=r.token;sessionStorage.setItem('FG_TOKEN',AUTH_TOKEN);showApp(r.user,r.companies||[]);}catch(e){$('loginError').textContent=errorText(e);}finally{b.disabled=false;b.textContent='Ingresar';}}
+async function doLogout(){try{await rawCall('logout',AUTH_TOKEN);}catch(e){}AUTH_TOKEN='';sessionStorage.removeItem('FG_TOKEN');$('appPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('connection').textContent='Sesión cerrada';}
+async function showApp(user,companies=[]){$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('connection').textContent=user.name+' · '+user.role;$('adminTab').classList.toggle('hidden',!['SUPERADMIN','ADMIN_EMPRESA'].includes(user.role));$('companyAdminBox').classList.toggle('hidden',user.role!=='SUPERADMIN');$('newUserRole').querySelector('option[value=ADMIN_EMPRESA]').hidden=user.role!=='SUPERADMIN';if(user.role==='SUPERADMIN'){const sel=$('companyPicker');sel.innerHTML=companies.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.value=window.ACTIVE_COMPANY_ID||companies[0]?.id||'';sel.classList.remove('hidden');}else $('companyPicker').classList.add('hidden');init();}
+async function changeCompany(){try{const r=await rawCall('apiSelectCompany',AUTH_TOKEN,$('companyPicker').value);AUTH_TOKEN=r.token;sessionStorage.setItem('FG_TOKEN',AUTH_TOKEN);$('connection').textContent='Empresa: '+r.companyName;load();}catch(e){msg(errorText(e),true);}}
+async function createUser(){try{await rawCall('apiCreateUser',AUTH_TOKEN,{name:$('newUserName').value,email:$('newUserEmail').value,password:$('newUserPassword').value,role:$('newUserRole').value});['newUserName','newUserEmail','newUserPassword'].forEach(id=>$(id).value='');msg('Usuario creado correctamente.');refreshUsers();}catch(e){msg(errorText(e),true);}}
+async function refreshUsers(){try{const users=await rawCall('apiListUsers',AUTH_TOKEN);$('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sin usuarios.</td></tr>';}catch(e){msg(errorText(e),true);}}
+async function createCompany(){try{const r=await rawCall('apiCreateCompany',AUTH_TOKEN,{name:$('newCompanyName').value,adminEmail:$('newCompanyEmail').value,adminPassword:$('newCompanyPassword').value,adminName:$('newCompanyAdminName').value});msg('Empresa creada. Se generó su base independiente.');$('newCompanyName').value='';$('newCompanyEmail').value='';$('newCompanyPassword').value='';$('newCompanyAdminName').value='';const cs=await rawCall('apiListCompanies',AUTH_TOKEN);$('companyPicker').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');}catch(e){msg(errorText(e),true);}}
+
+
+function msg(t,err=false){$('message').textContent=t;$('message').className='status'+(err?' error':'');$('message').style.display='block';setTimeout(()=>$('message').style.display='none',4500);}
+function localISODate(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+function today(){return localISODate();}
+function init(){
+  const t=today();$('date').value=t;$('from').value=t.slice(0,8)+'01';$('to').value=t;
+  load();
+}
+async function load(){
+  try{DATA=await call('getData');renderAll();$('connection').textContent='● Sincronizado';}
+  catch(e){$('connection').textContent='Error de conexión';msg(errorText(e),true);}
+}
+function errorText(e){return e&&e.message?e.message:String(e||'Se produjo un error.');}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function options(sel,items,label,all=false){
+  const previous=sel.value;
+  sel.innerHTML=(all?'<option value="">Todas las opciones</option>':'<option value="">Seleccionar...</option>')+items.map(x=>`<option value="${esc(x.ID)}">${esc(x[label])}</option>`).join('');
+  if(items.some(x=>x.ID===previous))sel.value=previous;
+}
+function fmt(d){if(!d)return '';const s=String(d).slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const [y,m,day]=s.split('-');return `${day}/${m}/${y}`;}return s;}
+function decimal(n){return Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:2});}
+function timeRange(x){const a=x.Entrada||'',b=x.Salida||'';return a||b?`${esc(a||'—')} - ${esc(b||'—')}`:'—';}
+function filtered(){const from=$('from').value,to=$('to').value;return DATA.attendance.filter(x=>{const d=String(x.Fecha||'').slice(0,10);return (!from||d>=from)&&(!to||d<=to);});}
+function renderAll(){
+  const activeE=DATA.employees.filter(x=>x.Estado==='Activo'),activeW=DATA.works.filter(x=>x.Estado==='Activa');
+  options($('employee'),activeE,'Nombre');options($('work'),activeW,'Nombre');options($('reportWork'),DATA.works,'Nombre',true);options($('reportEmployee'),DATA.employees,'Nombre',true);
+  $('sEmp').textContent=activeE.length;$('sWorks').textContent=activeW.length;
+  const period=filtered();$('sRecords').textContent=period.length;$('sHours').textContent=decimal(period.reduce((s,x)=>s+Number(x.Horas||0),0));
+  $('peopleRows').innerHTML=DATA.employees.length?DATA.employees.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Categoria)}</td><td>${esc(x.DNI)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td class="no-print"><div class="row-actions"><button onclick="editEmployee('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('employee','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay personal cargado.</td></tr>';
+  $('workRows').innerHTML=DATA.works.length?DATA.works.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Ubicacion)}</td><td>${esc(x.Cliente)}</td><td>${esc(x.Estado)}</td><td class="no-print"><div class="row-actions"><button onclick="editWork('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('work','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay obras cargadas.</td></tr>';
+  const attendance=[...DATA.attendance].sort((a,b)=>String(b.Fecha).localeCompare(String(a.Fecha)));
+  $('attendanceRows').innerHTML=attendance.length?attendance.slice(0,150).map(x=>`<tr><td>${fmt(x.Fecha)}</td><td>${esc(x.Empleado)}</td><td>${esc(x.Obra)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td>${timeRange(x)}</td><td class="number">${x.Horas===''||x.Horas==null?'—':decimal(x.Horas)}</td><td class="no-print"><div class="row-actions"><button onclick="editAttendance('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('attendance','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Todavía no hay asistencias registradas.</td></tr>';
+  renderReport();
+}
+async function saveEmployee(){
+  if(!$('empName').value.trim()){msg('Ingresá el nombre del empleado.',true);return;}
+  try{DATA=await call('saveEmployee',{id:$('empId').value,name:$('empName').value,category:$('empCategory').value,dni:$('empDni').value,status:$('empStatus').value});clearEmployee();renderAll();msg('Empleado guardado.');}
+  catch(e){msg(errorText(e),true);}
+}
+function clearEmployee(){['empId','empName','empCategory','empDni'].forEach(x=>$(x).value='');$('empStatus').value='Activo';}
+function editEmployee(id){const x=DATA.employees.find(x=>x.ID===id);if(!x)return;$('empId').value=x.ID;$('empName').value=x.Nombre;$('empCategory').value=x.Categoria;$('empDni').value=x.DNI;$('empStatus').value=x.Estado;showTab('people');}
+async function saveWork(){
+  if(!$('workName').value.trim()){msg('Ingresá el nombre de la obra.',true);return;}
+  try{DATA=await call('saveWork',{id:$('workId').value,name:$('workName').value,location:$('workLocation').value,client:$('workClient').value,status:$('workStatus').value});clearWork();renderAll();msg('Obra guardada.');}
+  catch(e){msg(errorText(e),true);}
+}
+function clearWork(){['workId','workName','workLocation','workClient'].forEach(x=>$(x).value='');$('workStatus').value='Activa';}
+function editWork(id){const x=DATA.works.find(x=>x.ID===id);if(!x)return;$('workId').value=x.ID;$('workName').value=x.Nombre;$('workLocation').value=x.Ubicacion;$('workClient').value=x.Cliente;$('workStatus').value=x.Estado;showTab('works');}
+async function saveAttendance(){
+  const btn=$('saveAttBtn');
+  if(btn.disabled)return;
+  const original=btn.textContent;btn.disabled=true;btn.textContent='Guardando...';
+  $('connection').textContent='● Guardando registro';
+  try{
+    const result=await call('saveAttendance',{id:$('attId').value,date:$('date').value,employeeId:$('employee').value,workId:$('work').value,status:$('state').value,start:$('start').value,end:$('end').value,breakMin:$('breakMin').value,notes:$('notes').value,responsible:$('responsible').value});
+    DATA=result;clearAttendance();renderAll();$('connection').textContent='● Sincronizado';msg('Asistencia guardada y sincronizada.');
+  }catch(e){$('connection').textContent='Error al guardar';msg(errorText(e),true);}
+  finally{btn.disabled=false;btn.textContent=original;}
+}
+function clearAttendance(){['attId','start','end','notes','responsible'].forEach(x=>$(x).value='');$('date').value=today();$('breakMin').value=0;$('state').value='Trabajó';}
+function editAttendance(id){
+  const x=DATA.attendance.find(x=>x.ID===id);if(!x)return;
+  $('attId').value=x.ID;$('date').value=x.Fecha;$('employee').value=x.EmpleadoID;$('work').value=x.ObraID;$('state').value=x.Estado;
+  $('start').value=x.Entrada||'';$('end').value=x.Salida||'';$('breakMin').value=x.PausaMin||0;$('notes').value=x.Observaciones||'';$('responsible').value=x.Responsable||'';
+  showTab('daily');window.scrollTo({top:0,behavior:'smooth'});
+}
+async function removeItem(type,id){
+  if(!confirm('¿Confirmás que querés borrar este registro?'))return;
+  try{DATA=await call('deleteRecord',{type,id});renderAll();msg('Registro eliminado.');}
+  catch(e){msg(errorText(e),true);}
+}
+async function loadAudit(){
+  const body=$('auditRows');body.innerHTML='<tr><td colspan="6" class="empty">Consultando historial...</td></tr>';
+  try{AUDIT=await call('getAuditData');renderAudit();}
+  catch(e){body.innerHTML=`<tr><td colspan="6" class="empty">${esc(errorText(e))}</td></tr>`;}
+}
+function renderAudit(){
+  $('auditRows').innerHTML=AUDIT.length?AUDIT.map(x=>{
+    const before=x.Antes||'—',after=x.Despues||'—';
+    return `<tr><td>${esc(x.FechaHora)}</td><td>${esc(x.Usuario||'No disponible')}</td><td><span class="badge">${esc(x.Accion)}</span></td><td>${esc(x.Tipo)}</td><td>${esc(x.Resumen||x.RegistroID)}</td><td><details><summary>Ver datos</summary><div class="auditdetail"><b>Antes:</b><pre>${esc(before)}</pre><b>Después:</b><pre>${esc(after)}</pre></div></details></td></tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty">Todavía no hay cambios registrados.</td></tr>';
+}
+function renderReport(){
+  const rows=filtered().filter(x=>(!$('reportWork').value||x.ObraID===$('reportWork').value)&&(!$('reportEmployee').value||x.EmpleadoID===$('reportEmployee').value));
+  const map={};
+  rows.forEach(x=>{
+    const k=x.Empleado+'|'+x.Obra;
+    const o=map[k]||(map[k]={emp:x.Empleado,work:x.Obra,days:0,hours:0,Ausente:0,Permiso:0,Vacaciones:0,Franco:0});
+    if(x.Estado==='Trabajó'){o.days++;o.hours+=Number(x.Horas||0);}
+    else if(o[x.Estado]!==undefined)o[x.Estado]++;
+  });
+  const list=Object.values(map);
+  $('reportRows').innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.emp)}</td><td>${esc(x.work)}</td><td>${x.days}</td><td class="number">${decimal(x.hours)}</td><td>${x.Ausente}</td><td>${x.Permiso}</td><td>${x.Vacaciones}</td><td>${x.Franco}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">No hay registros para los filtros seleccionados.</td></tr>';
+  $('reportSummary').textContent=`Período: ${fmt($('from').value)} al ${fmt($('to').value)} · Registros: ${rows.length} · Jornadas trabajadas: ${list.reduce((s,x)=>s+x.days,0)} · Horas: ${decimal(list.reduce((s,x)=>s+x.hours,0))}`;
+}
+function downloadCSV(){
+  const trs=[...$('reportRows').querySelectorAll('tr')].filter(tr=>!tr.querySelector('.empty'));
+  const lines=[['Empleado','Obra','Días trabajados','Horas','Ausencias','Permisos','Vacaciones','Francos'].join(';'),...trs.map(tr=>[...tr.children].map(td=>'"'+td.textContent.replace(/"/g,'""')+'"').join(';'))];
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download='Cierre_quincenal_FG.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function showTab(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('hidden',s.id!==id));
+  document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.classList.toggle('secondary',b.dataset.tab!==id);});
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);if(b.dataset.tab==='audit')loadAudit();if(b.dataset.tab==='admin')refreshUsers();}));
+['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));
+$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+(async function start(){if(AUTH_TOKEN){try{const r=await rawCall('getSession',AUTH_TOKEN);window.ACTIVE_COMPANY_ID=r.companyId;showApp(r.user,r.companies||[]);return;}catch(e){sessionStorage.removeItem('FG_TOKEN');AUTH_TOKEN='';}}$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');})();
+</script>
+</body>
+</html>
