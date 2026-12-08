@@ -330,6 +330,24 @@ function apiDeactivateUser(token, userId) {
     return {ok:true};
   } finally { lock.releaseLock(); }
 }
+function apiUpdateUserDni(token, userId, dniValue) {
+  const s=requireSession_(token);
+  if(!['SUPERADMIN','ADMIN_EMPRESA'].includes(s.role)) throw new Error('No tenés permiso para modificar usuarios.');
+  const dni=String(dniValue||'').replace(/\D/g,'');
+  if(!/^\d{7,8}$/.test(dni)) throw new Error('Ingresá un DNI válido de 7 u 8 números.');
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh=platformSheet_('Usuarios'), dniCol=ensureUserDniColumn_(sh), rows=sh.getDataRange().getValues();
+    const index=rows.slice(1).findIndex(r=>String(r[0])===String(userId));
+    if(index<0) throw new Error('No se encontró el usuario seleccionado.');
+    const row=rows[index+1], rowNumber=index+2;
+    if(s.role!=='SUPERADMIN' && String(row[6])!==String(s.companyId)) throw new Error('No tenés permiso para modificar usuarios de otra empresa.');
+    if(rows.slice(1).some((r,i)=>i!==index && String(r[dniCol]||'').replace(/\D/g,'')===dni)) throw new Error('Ese DNI ya está registrado en otro usuario.');
+    sh.getRange(rowNumber,dniCol+1).setValue(dni);
+    return {ok:true};
+  } finally { lock.releaseLock(); }
+}
 function apiCreateCompany(token,data) {
   const s=requireSession_(token); if(s.role!=='SUPERADMIN') throw new Error('Solo el administrador FG puede crear empresas.');
   data=data||{}; const name=String(data.name||'').trim(); if(!name) throw new Error('Ingresá el nombre de la empresa.');
