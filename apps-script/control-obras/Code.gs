@@ -270,35 +270,100 @@ function apiSaveWork(token,item) { return withTenant_(token, s=>{ if(s.role==='C
 function apiSaveAttendance(token,item) { return withTenant_(token, s=>{ if(s.role==='CONSULTA') throw new Error('Tu perfil solo permite consultar.'); return saveAttendance_(item); }); }
 function apiDeleteRecord(token,item) { return withTenant_(token, s=>{ if(s.role==='CONSULTA') throw new Error('Tu perfil solo permite consultar.'); return deleteRecord_(item.type,item.id); }); }
 function apiGetAuditData(token) { return withTenant_(token, ()=>getAuditData_()); }
+function ensureUserDniColumn_(sh) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  let index = headers.findIndex(h => String(h).trim().toUpperCase() === 'DNI');
+  if (index < 0) {
+    index = lastCol;
+    sh.getRange(1, index + 1).setValue('DNI');
+    sh.getRange(1, index + 1).setFontWeight('bold').setBackground('#0A1628').setFontColor('#FFFFFF');
+  }
+  return index;
+}
 function apiCreateUser(token, data) {
-  const s=requireSession_(token); if(s.role!=='SUPERADMIN' && s.role!=='ADMIN_EMPRESA') throw new Error('No tenés permiso para crear usuarios.');
-  data=data||{}; const email=String(data.email||'').trim().toLowerCase(); const password=String(data.password||'');
+  const s=requireSession_(token);
+  if(s.role!=='SUPERADMIN' && s.role!=='ADMIN_EMPRESA') throw new Error('No tenés permiso para crear usuarios.');
+  data=data||{};
+  const name=String(data.name||'').trim();
+  const email=String(data.email||'').trim().toLowerCase();
+  const dni=String(data.dni||'').replace(/\D/g,'');
+  const password=String(data.password||'');
+  if(!name) throw new Error('Ingresá el nombre y apellido del usuario.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Correo inválido.');
+  if(!/^\d{7,8}$/.test(dni)) throw new Error('Ingresá un DNI válido de 7 u 8 números.');
   if(password.length<14) throw new Error('La contraseña debe tener al menos 14 caracteres.');
   const role = s.role==='SUPERADMIN' ? (data.role||'ADMIN_EMPRESA') : (data.role==='CONSULTA'?'CONSULTA':'OPERADOR');
   if(!['ADMIN_EMPRESA','OPERADOR','CONSULTA'].includes(role)) throw new Error('Rol inválido.');
-  const companyId=s.companyId; const sh=platformSheet_('Usuarios');
-  if(sh.getDataRange().getValues().slice(1).some(r=>String(r[1]).toLowerCase()===email)) throw new Error('Ese correo ya está registrado.');
-  const salt=Utilities.getUuid()+Utilities.getUuid(); sh.appendRow([Utilities.getUuid(),email,String(data.name||email),salt,passwordHash_(password,salt),role,companyId,'Activo',new Date()]);
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh=platformSheet_('Usuarios');
+    const dniCol=ensureUserDniColumn_(sh);
+    const rows=sh.getDataRange().getValues().slice(1);
+    if(rows.some(r=>String(r[1]||'').trim().toLowerCase()===email)) throw new Error('Ese correo ya está registrado, incluso si la cuenta está inactiva.');
+    if(rows.some(r=>String(r[dniCol]||'').replace(/\D/g,'')===dni)) throw new Error('Ese DNI ya está registrado en otro usuario.');
+    const salt=Utilities.getUuid()+Utilities.getUuid();
+    const row=[Utilities.getUuid(),email,name,salt,passwordHash_(password,salt),role,s.companyId,'Activo',new Date()];
+    while(row.length<dniCol) row.push('');
+    row[dniCol]=dni;
+    sh.appendRow(row);
+  } finally { lock.releaseLock(); }
   return {ok:true};
+}
+function apiDeactivateUser(token, userId) {
+  const s=requireSession_(token);
+  if(!['SUPERADMIN','ADMIN_EMPRESA'].includes(s.role)) throw new Error('No tenés permiso para administrar usuarios.');
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh=platformSheet_('Usuarios');
+    const rows=sh.getDataRange().getValues();
+    const index=rows.slice(1).findIndex(r=>String(r[0])===String(userId));
+    if(index<0) throw new Error('No se encontró el usuario seleccionado.');
+    const rowNumber=index+2, row=rows[rowNumber-1];
+    if(String(row[0])===String(s.userId)) throw new Error('No podés desactivar tu propia cuenta.');
+    if(String(row[5])==='SUPERADMIN') throw new Error('Por seguridad, no se puede desactivar una cuenta SUPERADMIN desde esta pantalla.');
+    if(s.role!=='SUPERADMIN' && String(row[6])!==String(s.companyId)) throw new Error('No tenés permiso para modificar usuarios de otra empresa.');
+    if(String(row[7])==='Inactivo') return {ok:true,alreadyInactive:true};
+    sh.getRange(rowNumber,8).setValue('Inactivo');
+    return {ok:true};
+  } finally { lock.releaseLock(); }
 }
 function apiCreateCompany(token,data) {
   const s=requireSession_(token); if(s.role!=='SUPERADMIN') throw new Error('Solo el administrador FG puede crear empresas.');
   data=data||{}; const name=String(data.name||'').trim(); if(!name) throw new Error('Ingresá el nombre de la empresa.');
   const email=String(data.adminEmail||'').trim().toLowerCase(), password=String(data.adminPassword||'');
+  const adminDni=String(data.adminDni||'').replace(/\D/g,'');
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Correo del administrador inválido.');
   if(email && password.length<14) throw new Error('La contraseña del administrador debe tener al menos 14 caracteres.');
-  if(email && platformSheet_('Usuarios').getDataRange().getValues().slice(1).some(r=>String(r[1]).toLowerCase()===email)) throw new Error('Ese correo ya está registrado.');
+  if(email && !/^\d{7,8}$/.test(adminDni)) throw new Error('Ingresá un DNI válido para el administrador de la empresa.');
+  if(email) {
+    const users=platformSheet_('Usuarios'), dniCol=ensureUserDniColumn_(users), existing=users.getDataRange().getValues().slice(1);
+    if(existing.some(r=>String(r[1]).trim().toLowerCase()===email)) throw new Error('Ese correo ya está registrado.');
+    if(existing.some(r=>String(r[dniCol]||'').replace(/\D/g,'')===adminDni)) throw new Error('Ese DNI ya está registrado en otro usuario.');
+  }
   const db=SpreadsheetApp.create('FG Solutions - '+name+' - Control de Obras'); ensureTenantSheets_(db);
   const id=Utilities.getUuid(); platformSheet_('Empresas').appendRow([id,name,db.getId(),'Activa',new Date()]);
-  if(email) { const salt=Utilities.getUuid()+Utilities.getUuid(); platformSheet_('Usuarios').appendRow([Utilities.getUuid(),email,String(data.adminName||email),salt,passwordHash_(password,salt),'ADMIN_EMPRESA',id,'Activo',new Date()]); }
+  if(email) {
+    const users=platformSheet_('Usuarios'), dniCol=ensureUserDniColumn_(users);
+    const salt=Utilities.getUuid()+Utilities.getUuid();
+    const row=[Utilities.getUuid(),email,String(data.adminName||email),salt,passwordHash_(password,salt),'ADMIN_EMPRESA',id,'Activo',new Date()];
+    while(row.length<dniCol) row.push('');
+    row[dniCol]=adminDni;
+    users.appendRow(row);
+  }
   return {ok:true,spreadsheetUrl:db.getUrl(),companyId:id};
 }
 function apiListUsers(token) {
-  const s=requireSession_(token); if(!['SUPERADMIN','ADMIN_EMPRESA'].includes(s.role)) throw new Error('Sin permiso.');
-  return platformSheet_('Usuarios').getDataRange().getValues().slice(1).filter(r=>s.role==='SUPERADMIN'||r[6]===s.companyId).map(r=>({email:r[1],name:r[2],role:r[5],status:r[7]}));
+  const s=requireSession_(token);
+  if(!['SUPERADMIN','ADMIN_EMPRESA'].includes(s.role)) throw new Error('Sin permiso.');
+  const sh=platformSheet_('Usuarios');
+  const dniCol=ensureUserDniColumn_(sh);
+  return sh.getDataRange().getValues().slice(1)
+    .filter(r=>s.role==='SUPERADMIN'||r[6]===s.companyId)
+    .map(r=>({id:r[0],email:r[1],name:r[2],role:r[5],status:r[7],dni:r[dniCol]||''}));
 }
-
 function readAuditRows_(sh) {
   const values = sh.getDataRange().getDisplayValues();
   if (values.length < 2) return [];
