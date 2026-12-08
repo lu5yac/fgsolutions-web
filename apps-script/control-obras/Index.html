@@ -91,6 +91,15 @@
     </div>
     <div class="actions no-print"><button class="gold" id="saveAttBtn" onclick="saveAttendance()">Guardar registro</button><button class="secondary" onclick="clearAttendance()">Limpiar</button></div>
     <p class="hint">Cargá un único registro por empleado y por día. Si una persona trabaja en más de una obra durante la misma jornada, registrá una sola obra principal y detallá la distribución en Observaciones.</p>
+    <div class="grid no-print" style="margin:12px 0">
+      <div class="field"><label>Desde</label><input type="date" id="attFrom"></div>
+      <div class="field"><label>Hasta</label><input type="date" id="attTo"></div>
+      <div class="field"><label>Filtrar por empleado</label><select id="attEmployee"></select></div>
+      <div class="field"><label>Filtrar por obra</label><select id="attWork"></select></div>
+      <div class="field"><label>Filtrar por estado</label><select id="attState"><option value="">Todos los estados</option><option>Trabajó</option><option>Ausente</option><option>Permiso</option><option>Vacaciones</option><option>Franco</option></select></div>
+      <div class="field" style="align-self:end"><button class="secondary" type="button" onclick="clearAttendanceFilters()">Limpiar filtros</button></div>
+    </div>
+    <p class="hint no-print" id="attendanceCount"></p>
     <div class="tablewrap"><table>
       <thead><tr><th>Fecha</th><th>Empleado</th><th>Obra</th><th>Estado</th><th>Horario</th><th class="number">Horas</th><th class="no-print">Acciones</th></tr></thead>
       <tbody id="attendanceRows"></tbody>
@@ -191,7 +200,7 @@ async function createUser(){
 async function refreshUsers(){
   try{
     const users=await rawCall('apiListUsers',AUTH_TOKEN);
-    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><button class="secondary" onclick="updateUserDni('${esc(u.id)}')">Editar DNI</button> ${u.status==='Activo' && u.role!=='SUPERADMIN' ? `<button class="danger" onclick="deactivateUser('${esc(u.id)}')">Desactivar</button>` : '—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
+    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><button class="secondary" onclick="updateUserDni('${esc(u.id)}')">Editar DNI</button> ${String(u.status||'').toLowerCase()!=='inactivo' && u.role!=='SUPERADMIN' ? `<button class="danger" onclick="deactivateUser('${esc(u.id)}')">Anular alta</button>` : '—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
   }catch(e){msg(errorText(e),true);}
 }
 async function updateUserDni(id){
@@ -201,8 +210,8 @@ async function updateUserDni(id){
   catch(e){msg(errorText(e),true);}
 }
 async function deactivateUser(id){
-  if(!confirm('¿Desactivar este usuario? No podrá volver a ingresar, pero se conservarán sus registros e historial.'))return;
-  try{await rawCall('apiDeactivateUser',AUTH_TOKEN,id);msg('Usuario desactivado. Se conservó su historial.');await refreshUsers();}
+  if(!confirm('¿Anular el alta de este usuario? No podrá volver a ingresar. Sus registros históricos se conservarán.'))return;
+  try{await rawCall('apiDeactivateUser',AUTH_TOKEN,id);msg('Alta anulada. El usuario ya no puede ingresar y se conservó su historial.');await refreshUsers();}
   catch(e){msg(errorText(e),true);}
 }
 async function createCompany(){try{const r=await rawCall('apiCreateCompany',AUTH_TOKEN,{name:$('newCompanyName').value,adminEmail:$('newCompanyEmail').value,adminPassword:$('newCompanyPassword').value,adminName:$('newCompanyAdminName').value,adminDni:$('newCompanyAdminDni').value});msg('Empresa creada. Se generó su base independiente.');$('newCompanyName').value='';$('newCompanyEmail').value='';$('newCompanyPassword').value='';$('newCompanyAdminName').value='';$('newCompanyAdminDni').value='';const cs=await rawCall('apiListCompanies',AUTH_TOKEN);$('companyPicker').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');}catch(e){msg(errorText(e),true);}}
@@ -232,13 +241,12 @@ function timeRange(x){const a=x.Entrada||'',b=x.Salida||'';return a||b?`${esc(a|
 function filtered(){const from=$('from').value,to=$('to').value;return DATA.attendance.filter(x=>{const d=String(x.Fecha||'').slice(0,10);return (!from||d>=from)&&(!to||d<=to);});}
 function renderAll(){
   const activeE=DATA.employees.filter(x=>x.Estado==='Activo'),activeW=DATA.works.filter(x=>x.Estado==='Activa');
-  options($('employee'),activeE,'Nombre');options($('work'),activeW,'Nombre');options($('reportWork'),DATA.works,'Nombre',true);options($('reportEmployee'),DATA.employees,'Nombre',true);
+  options($('employee'),activeE,'Nombre');options($('work'),activeW,'Nombre');options($('reportWork'),DATA.works,'Nombre',true);options($('reportEmployee'),DATA.employees,'Nombre',true);options($('attEmployee'),DATA.employees,'Nombre',true);options($('attWork'),DATA.works,'Nombre',true);
   $('sEmp').textContent=activeE.length;$('sWorks').textContent=activeW.length;
   const period=filtered();$('sRecords').textContent=period.length;$('sHours').textContent=decimal(period.reduce((s,x)=>s+Number(x.Horas||0),0));
   $('peopleRows').innerHTML=DATA.employees.length?DATA.employees.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Categoria)}</td><td>${esc(x.DNI)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td class="no-print"><div class="row-actions"><button onclick="editEmployee('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('employee','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay personal cargado.</td></tr>';
   $('workRows').innerHTML=DATA.works.length?DATA.works.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Ubicacion)}</td><td>${esc(x.Cliente)}</td><td>${esc(x.Estado)}</td><td class="no-print"><div class="row-actions"><button onclick="editWork('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('work','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay obras cargadas.</td></tr>';
-  const attendance=[...DATA.attendance].sort((a,b)=>String(b.Fecha).localeCompare(String(a.Fecha)));
-  $('attendanceRows').innerHTML=attendance.length?attendance.slice(0,150).map(x=>`<tr><td>${fmt(x.Fecha)}</td><td>${esc(x.Empleado)}</td><td>${esc(x.Obra)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td>${timeRange(x)}</td><td class="number">${x.Horas===''||x.Horas==null?'—':decimal(x.Horas)}</td><td class="no-print"><div class="row-actions"><button onclick="editAttendance('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('attendance','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Todavía no hay asistencias registradas.</td></tr>';
+  renderAttendance();
   renderReport();
 }
 async function saveEmployee(){
@@ -289,6 +297,16 @@ function renderAudit(){
     return `<tr><td>${esc(x.FechaHora)}</td><td>${esc(x.Usuario||'No disponible')}</td><td><span class="badge">${esc(x.Accion)}</span></td><td>${esc(x.Tipo)}</td><td>${esc(x.Resumen||x.RegistroID)}</td><td><details><summary>Ver datos</summary><div class="auditdetail"><b>Antes:</b><pre>${esc(before)}</pre><b>Después:</b><pre>${esc(after)}</pre></div></details></td></tr>`;
   }).join(''):'<tr><td colspan="6" class="empty">Todavía no hay cambios registrados.</td></tr>';
 }
+function filteredAttendance(){
+  const from=$('attFrom').value,to=$('attTo').value,emp=$('attEmployee').value,work=$('attWork').value,state=$('attState').value;
+  return DATA.attendance.filter(x=>{const d=String(x.Fecha||'').slice(0,10);return (!from||d>=from)&&(!to||d<=to)&&(!emp||String(x.EmpleadoID)===emp)&&(!work||String(x.ObraID)===work)&&(!state||x.Estado===state);}).sort((a,b)=>String(b.Fecha).localeCompare(String(a.Fecha)));
+}
+function renderAttendance(){
+  const rows=filteredAttendance();
+  $('attendanceCount').textContent='Registros encontrados: '+rows.length+(rows.length>150?' · Se muestran los primeros 150.':'');
+  $('attendanceRows').innerHTML=rows.length?rows.slice(0,150).map(x=>`<tr><td>${fmt(x.Fecha)}</td><td>${esc(x.Empleado)}</td><td>${esc(x.Obra)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td>${timeRange(x)}</td><td class="number">${x.Horas===''||x.Horas==null?'—':decimal(x.Horas)}</td><td class="no-print"><div class="row-actions"><button onclick="editAttendance('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('attendance','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No hay asistencias para los filtros seleccionados.</td></tr>';
+}
+function clearAttendanceFilters(){['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).value='');renderAttendance();}
 function renderReport(){
   const rows=filtered().filter(x=>(!$('reportWork').value||x.ObraID===$('reportWork').value)&&(!$('reportEmployee').value||x.EmpleadoID===$('reportEmployee').value));
   const map={};
@@ -313,7 +331,7 @@ function showTab(id){
   document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.classList.toggle('secondary',b.dataset.tab!==id);});
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);if(b.dataset.tab==='audit')loadAudit();if(b.dataset.tab==='admin')refreshUsers();}));
-['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));
+['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).addEventListener('change',renderAttendance));
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 (async function start(){if(AUTH_TOKEN){try{const r=await rawCall('getSession',AUTH_TOKEN);window.ACTIVE_COMPANY_ID=r.companyId;showApp(r.user,r.companies||[]);return;}catch(e){sessionStorage.removeItem('FG_TOKEN');AUTH_TOKEN='';}}$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');})();
 </script>
