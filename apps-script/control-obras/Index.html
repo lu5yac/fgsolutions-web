@@ -132,6 +132,7 @@
       <div class="field"><label>Estado</label><select id="empStatus"><option>Activo</option><option>Inactivo</option></select></div>
     </div>
     <div class="actions no-print"><button class="gold" onclick="saveEmployee()">Guardar empleado</button><button class="secondary" onclick="clearEmployee()">Limpiar</button></div>
+    <div class="field no-print" style="max-width:420px;margin:14px 0"><label>Buscar personal por nombre, DNI o categoría</label><input id="peopleSearch" type="search" placeholder="Escribí para filtrar..."></div>
     <div class="tablewrap"><table><thead><tr><th>Empleado</th><th>Categoría</th><th>DNI</th><th>Estado</th><th class="no-print">Acciones</th></tr></thead><tbody id="peopleRows"></tbody></table></div>
   </section>
 
@@ -144,6 +145,7 @@
       <div class="field"><label>Estado</label><select id="workStatus"><option>Activa</option><option>Suspendida</option><option>Finalizada</option></select></div>
     </div>
     <div class="actions no-print"><button class="gold" onclick="saveWork()">Guardar obra</button><button class="secondary" onclick="clearWork()">Limpiar</button></div>
+    <div class="field no-print" style="max-width:420px;margin:14px 0"><label>Buscar obra por nombre, ubicación o cliente</label><input id="worksSearch" type="search" placeholder="Escribí para filtrar..."></div>
     <div class="tablewrap"><table><thead><tr><th>Obra</th><th>Ubicación</th><th>Cliente</th><th>Estado</th><th class="no-print">Acciones</th></tr></thead><tbody id="workRows"></tbody></table></div>
   </section>
   <section id="audit" class="panel hidden">
@@ -244,8 +246,8 @@ function renderAll(){
   options($('employee'),activeE,'Nombre');options($('work'),activeW,'Nombre');options($('reportWork'),DATA.works,'Nombre',true);options($('reportEmployee'),DATA.employees,'Nombre',true);options($('attEmployee'),DATA.employees,'Nombre',true);options($('attWork'),DATA.works,'Nombre',true);
   $('sEmp').textContent=activeE.length;$('sWorks').textContent=activeW.length;
   const period=filtered();$('sRecords').textContent=period.length;$('sHours').textContent=decimal(period.reduce((s,x)=>s+Number(x.Horas||0),0));
-  $('peopleRows').innerHTML=DATA.employees.length?DATA.employees.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Categoria)}</td><td>${esc(x.DNI)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td class="no-print"><div class="row-actions"><button onclick="editEmployee('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('employee','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay personal cargado.</td></tr>';
-  $('workRows').innerHTML=DATA.works.length?DATA.works.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Ubicacion)}</td><td>${esc(x.Cliente)}</td><td>${esc(x.Estado)}</td><td class="no-print"><div class="row-actions"><button onclick="editWork('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('work','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay obras cargadas.</td></tr>';
+  const peopleQuery=($('peopleSearch')?.value||'').trim().toLocaleLowerCase('es-AR');const peopleList=DATA.employees.filter(x=>!peopleQuery||[x.Nombre,x.DNI,x.Categoria,x.Estado].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(peopleQuery)));$('peopleRows').innerHTML=peopleList.length?peopleList.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Categoria)}</td><td>${esc(x.DNI)}</td><td><span class="badge">${esc(x.Estado)}</span></td><td class="no-print"><div class="row-actions"><button onclick="editEmployee('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('employee','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay personal cargado.</td></tr>';
+  const worksQuery=($('worksSearch')?.value||'').trim().toLocaleLowerCase('es-AR');const worksList=DATA.works.filter(x=>!worksQuery||[x.Nombre,x.Ubicacion,x.Cliente,x.Estado].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(worksQuery)));$('workRows').innerHTML=worksList.length?worksList.map(x=>`<tr><td>${esc(x.Nombre)}</td><td>${esc(x.Ubicacion)}</td><td>${esc(x.Cliente)}</td><td>${esc(x.Estado)}</td><td class="no-print"><div class="row-actions"><button onclick="editWork('${x.ID}')">Editar</button><button class="danger" onclick="removeItem('work','${x.ID}')">Borrar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Todavía no hay obras cargadas.</td></tr>';
   renderAttendance();
   renderReport();
 }
@@ -331,7 +333,7 @@ function showTab(id){
   document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.classList.toggle('secondary',b.dataset.tab!==id);});
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);if(b.dataset.tab==='audit')loadAudit();if(b.dataset.tab==='admin')refreshUsers();}));
-['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).addEventListener('change',renderAttendance));
+['peopleSearch','worksSearch'].forEach(id=>$(id).addEventListener('input',renderAll));['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).addEventListener('change',renderAttendance));
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 (async function start(){if(AUTH_TOKEN){try{const r=await rawCall('getSession',AUTH_TOKEN);window.ACTIVE_COMPANY_ID=r.companyId;showApp(r.user,r.companies||[]);return;}catch(e){sessionStorage.removeItem('FG_TOKEN');AUTH_TOKEN='';}}$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');})();
 </script>
