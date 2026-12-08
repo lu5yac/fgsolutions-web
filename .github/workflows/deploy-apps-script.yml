@@ -26,6 +26,23 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Validar sintaxis de los archivos
+        working-directory: apps-script/control-obras
+        run: |
+          cp Code.gs /tmp/Code.js
+          node --check /tmp/Code.js
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("Index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S | re.I)
+          if not scripts:
+              raise SystemExit("No se encontró JavaScript en Index.html")
+          Path("/tmp/Index.js").write_text("\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/Index.js
+          python3 -m json.tool appsscript.json >/dev/null
+
       - name: Instalar clasp
         run: npm install --global @google/clasp
 
@@ -38,7 +55,7 @@ jobs:
           test -n "$CLASPRC_JSON" || (echo "Falta el secreto CLASPRC_JSON" && exit 1)
           test -n "$CLASP_SCRIPT_ID" || (echo "Falta el secreto CLASP_SCRIPT_ID" && exit 1)
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
-          printf '{"scriptId":"%s","rootDir":"."}\n' "$CLASP_SCRIPT_ID" > .clasp.json
+          printf '{"scriptId":"%s","rootDir":"."}\\n' "$CLASP_SCRIPT_ID" > .clasp.json
 
       - name: Validar secreto de implementación
         env:
