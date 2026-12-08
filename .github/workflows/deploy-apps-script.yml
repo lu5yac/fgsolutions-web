@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ hashFiles('apps-script/control-obras/Code.gs', 'apps-script/control-obras/Index.html') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
