@@ -314,20 +314,22 @@ function apiCreateUser(token, data) {
 function apiDeactivateUser(token, userId) {
   const s=requireSession_(token);
   if(!['SUPERADMIN','ADMIN_EMPRESA'].includes(s.role)) throw new Error('No tenés permiso para administrar usuarios.');
+  if(!userId) throw new Error('No se recibió el identificador del usuario.');
   const lock=LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const sh=platformSheet_('Usuarios');
-    const rows=sh.getDataRange().getValues();
-    const index=rows.slice(1).findIndex(r=>String(r[0])===String(userId));
-    if(index<0) throw new Error('No se encontró el usuario seleccionado.');
-    const rowNumber=index+2, row=rows[rowNumber-1];
-    if(String(row[0])===String(s.userId)) throw new Error('No podés desactivar tu propia cuenta.');
-    if(String(row[5])==='SUPERADMIN') throw new Error('Por seguridad, no se puede desactivar una cuenta SUPERADMIN desde esta pantalla.');
+    const values=sh.getDataRange().getValues();
+    const index=values.findIndex((r,i)=>i>0 && String(r[0]).trim()===String(userId).trim());
+    if(index<1) throw new Error('No se encontró el usuario seleccionado. Actualizá la lista e intentá nuevamente.');
+    const row=values[index], rowNumber=index+1;
+    if(String(row[0])===String(s.userId)) throw new Error('No podés anular tu propio usuario.');
+    if(String(row[5]).toUpperCase()==='SUPERADMIN') throw new Error('Por seguridad, no se puede anular una cuenta SUPERADMIN desde esta pantalla.');
     if(s.role!=='SUPERADMIN' && String(row[6])!==String(s.companyId)) throw new Error('No tenés permiso para modificar usuarios de otra empresa.');
-    if(String(row[7])==='Inactivo') return {ok:true,alreadyInactive:true};
+    if(String(row[7]).toLowerCase()==='inactivo') return {ok:true,alreadyInactive:true};
     sh.getRange(rowNumber,8).setValue('Inactivo');
-    return {ok:true};
+    SpreadsheetApp.flush();
+    return {ok:true,status:'Inactivo'};
   } finally { lock.releaseLock(); }
 }
 function apiUpdateUserDni(token, userId, dniValue) {
