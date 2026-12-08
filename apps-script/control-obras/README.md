@@ -1,38 +1,55 @@
-# FG Control de Obras — código fuente en GitHub
+# FG Control de Obras — publicación desde GitHub
 
-Este directorio será la fuente oficial del proyecto Google Apps Script. Los archivos `Code.gs`, `Index.html` y `appsscript.json` se publicarán desde aquí mediante GitHub Actions y `clasp`.
+Repositorio: `lu5yac/fgsolutions-web`.
 
-## Estado
-- Repositorio conectado: `lu5yac/fgsolutions-web`.
-- La automatización de publicación queda preparada.
-- No se publica nada en Google hasta configurar los secretos de GitHub.
-- La base de datos actual de Google Sheets no se modifica desde GitHub.
+## Qué quedó preparado
+- Workflow de GitHub Actions para validar y publicar Google Apps Script.
+- Manifiesto `appsscript.json` con zona horaria de Argentina y runtime V8.
+- Exclusión de credenciales locales de clasp mediante `.gitignore`.
+- El workflow actualiza la implementación web que ya usa el portal FG Solutions; no crea una URL distinta.
 
-## Configuración única requerida en GitHub
-En Settings → Secrets and variables → Actions → New repository secret, crear:
+## Archivos fuente que debe contener esta carpeta
+- `Code.gs`
+- `Index.html`
+- `appsscript.json`
 
-1. `CLASP_SCRIPT_ID`: Script ID del proyecto Apps Script actual (Configuración del proyecto → IDs).
-2. `CLASP_DEPLOYMENT_ID`: ID de la implementación web existente que se desea actualizar. No usar la URL /exec.
-3. `CLASPRC_JSON`: contenido completo del archivo local `.clasprc.json` generado por `clasp login`. Nunca subirlo al repositorio.
+Los dos archivos de aplicación deben ser las versiones multiempresa revisadas y completas. No se debe ejecutar el despliegue hasta que estén presentes; el workflow omite la publicación mientras falten.
 
-La cuenta Google usada para generar `.clasprc.json` debe tener acceso de edición al proyecto Apps Script. Activar la API de Google Apps Script en el proyecto Google Cloud asociado.
+## Configuración única de GitHub
+Entrá en Settings → Secrets and variables → Actions → New repository secret y agregá solamente estos dos secretos:
 
-## Publicación
-Una vez agregados los archivos fuente y configurados los tres secretos, cada push a `main` que modifique `Code.gs` o `Index.html` ejecutará:
-- instalación de clasp;
-- autenticación usando el secreto;
-- `clasp push --force`;
-- actualización de la implementación web indicada.
+1. `CLASP_SCRIPT_ID`: ID del proyecto Apps Script. Se obtiene en Apps Script → Configuración del proyecto → IDs → ID de secuencia de comandos.
+2. `CLASPRC_JSON`: contenido completo de `.clasprc.json`, generado en una computadora confiable después de ejecutar `clasp login`.
 
-El workflow no crea una implementación nueva ni cambia la URL pública: actualiza el deployment ID configurado.
+La implementación web existente ya está identificada a partir del enlace que utiliza el portal:
+`AKfycbzApsbRqI9hXVQYaMNfxwNUnSywCGP64czWSTNz2wMcF9RJYTeaDh7aOlw2jGQGrt8bEw`.
+El workflow usa ese ID directamente; no hace falta crear otro secreto.
 
-## Primera migración multiempresa
-No ejecutar la inicialización de la plataforma hasta:
-- tener una copia de seguridad de la hoja actual;
-- confirmar que el Script ID apunta al proyecto correcto;
-- revisar que la propiedad de script `DB_ID` siga apuntando a la hoja histórica correcta.
+## Cómo generar CLASPRC_JSON
+1. Instalá Node.js.
+2. Ejecutá `npm install -g @google/clasp`.
+3. Ejecutá `clasp login` y autorizá la cuenta Google propietaria/editora del proyecto.
+4. Copiá el contenido del archivo local `.clasprc.json` y guardalo como secreto `CLASPRC_JSON` en GitHub.
+5. Nunca subas `.clasprc.json` al repositorio ni lo envíes por chat.
 
-La inicialización multiempresa debe ejecutarse una sola vez desde el editor de Apps Script. Nunca guardar contraseñas ni tokens en GitHub, archivos del repositorio o código fuente.
+También debe estar habilitada Google Apps Script API en el proyecto Google Cloud asociado.
 
-## Importante
-GitHub Pages aloja el portal estático; Google Apps Script ejecuta la aplicación y accede a Sheets. GitHub no sustituye la autenticación ni la seguridad del backend.
+## Publicación automática
+Cuando estén los archivos fuente y los dos secretos, cada push a `main` que modifique `Code.gs`, `Index.html` o `appsscript.json`:
+1. valida sintaxis JavaScript y JSON;
+2. ejecuta `clasp push`;
+3. actualiza la implementación web existente.
+
+Se puede ejecutar manualmente desde Actions → Deploy FG Control de Obras → Run workflow.
+
+## Migración y conservación de datos
+La migración inicial debe ejecutarse una sola vez desde el editor Apps Script, con una copia de seguridad previa de la hoja actual. La función privada `initializePlatform_` lee las propiedades temporales `INITIAL_ADMIN_EMAIL`, `INITIAL_ADMIN_PASSWORD` y `INITIAL_COMPANY_NAME`, asocia la base histórica existente a la primera empresa y elimina esas propiedades al finalizar correctamente.
+
+No borres ni reinicialices la hoja que contiene Personal, Obras, Asistencia e Historial. Verificá la propiedad `DB_ID` antes de la migración.
+
+## Seguridad
+- GitHub Pages es el portal estático; Apps Script ejecuta la aplicación.
+- Las operaciones de datos se exponen mediante APIs que requieren token de sesión.
+- Cada empresa se vincula a una hoja de cálculo independiente resuelta en el servidor.
+- Roles: `SUPERADMIN`, `ADMIN_EMPRESA`, `OPERADOR` y `CONSULTA`.
+- No guardar contraseñas, tokens ni archivos de autorización en el repositorio.
