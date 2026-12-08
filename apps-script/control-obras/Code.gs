@@ -164,6 +164,11 @@ function getAuditData_() {
    Ejecutar initializePlatform_() UNA VEZ, con las propiedades temporales configuradas por el propietario.
    desde el editor de Apps Script, con la cuenta propietaria.
    ================================================================ */
+/** Función pública para ejecutar la inicialización desde el editor de Apps Script. */
+function inicializarPlataforma() {
+  return initializePlatform_();
+}
+
 function initializePlatform_() {
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('PLATFORM_DB_ID')) throw new Error('La plataforma ya fue inicializada. No ejecutes la inicialización nuevamente.');
