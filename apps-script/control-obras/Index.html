@@ -149,14 +149,15 @@
     <div class="grid">
       <div class="field"><label>Nombre</label><input id="newUserName" placeholder="Nombre y apellido"></div>
       <div class="field"><label>Correo</label><input id="newUserEmail" type="email" placeholder="usuario@empresa.com"></div>
+      <div class="field"><label>DNI</label><input id="newUserDni" inputmode="numeric" maxlength="8" placeholder="7 u 8 números"></div>
       <div class="field"><label>Contraseña inicial</label><input id="newUserPassword" type="password" placeholder="Mínimo 14 caracteres"></div>
       <div class="field"><label>Perfil</label><select id="newUserRole"><option value="OPERADOR">Operador</option><option value="CONSULTA">Consulta</option><option value="ADMIN_EMPRESA">Administrador de empresa</option></select></div>
     </div>
     <div class="actions"><button class="gold" onclick="createUser()">Crear usuario</button><button class="secondary" onclick="refreshUsers()">Actualizar usuarios</button></div>
-    <div class="tablewrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Perfil</th><th>Estado</th></tr></thead><tbody id="userRows"><tr><td colspan="4" class="empty">Consultá los usuarios.</td></tr></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>DNI</th><th>Perfil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="userRows"><tr><td colspan="6" class="empty">Consultá los usuarios.</td></tr></tbody></table></div>
     <div id="companyAdminBox" class="hidden" style="border-top:1px solid #e7ebf0;margin-top:20px;padding-top:18px">
       <h2>Alta de empresa</h2><p class="hint">Cada empresa nueva tendrá una hoja de cálculo independiente.</p>
-      <div class="grid"><div class="field"><label>Nombre de empresa</label><input id="newCompanyName"></div><div class="field"><label>Correo administrador</label><input id="newCompanyEmail" type="email"></div><div class="field"><label>Contraseña administrador (14+)</label><input id="newCompanyPassword" type="password"></div><div class="field"><label>Nombre administrador</label><input id="newCompanyAdminName"></div></div>
+      <div class="grid"><div class="field"><label>Nombre de empresa</label><input id="newCompanyName"></div><div class="field"><label>Correo administrador</label><input id="newCompanyEmail" type="email"></div><div class="field"><label>Contraseña administrador (14+)</label><input id="newCompanyPassword" type="password"></div><div class="field"><label>Nombre administrador</label><input id="newCompanyAdminName"></div><div class="field"><label>DNI administrador</label><input id="newCompanyAdminDni" inputmode="numeric" maxlength="8"></div></div>
       <div class="actions"><button class="gold" onclick="createCompany()">Crear empresa</button></div>
     </div>
   </section>
@@ -176,9 +177,29 @@ async function doLogin(){const b=$('loginBtn');b.disabled=true;b.textContent='Ve
 async function doLogout(){try{await rawCall('logout',AUTH_TOKEN);}catch(e){}AUTH_TOKEN='';sessionStorage.removeItem('FG_TOKEN');$('appPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('connection').textContent='Sesión cerrada';}
 async function showApp(user,companies=[]){$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('connection').textContent=user.name+' · '+user.role;$('adminTab').classList.toggle('hidden',!['SUPERADMIN','ADMIN_EMPRESA'].includes(user.role));$('companyAdminBox').classList.toggle('hidden',user.role!=='SUPERADMIN');$('newUserRole').querySelector('option[value=ADMIN_EMPRESA]').hidden=user.role!=='SUPERADMIN';if(user.role==='SUPERADMIN'){const sel=$('companyPicker');sel.innerHTML=companies.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.value=window.ACTIVE_COMPANY_ID||companies[0]?.id||'';sel.classList.remove('hidden');}else $('companyPicker').classList.add('hidden');init();}
 async function changeCompany(){try{const r=await rawCall('apiSelectCompany',AUTH_TOKEN,$('companyPicker').value);AUTH_TOKEN=r.token;sessionStorage.setItem('FG_TOKEN',AUTH_TOKEN);$('connection').textContent='Empresa: '+r.companyName;load();}catch(e){msg(errorText(e),true);}}
-async function createUser(){try{await rawCall('apiCreateUser',AUTH_TOKEN,{name:$('newUserName').value,email:$('newUserEmail').value,password:$('newUserPassword').value,role:$('newUserRole').value});['newUserName','newUserEmail','newUserPassword'].forEach(id=>$(id).value='');msg('Usuario creado correctamente.');refreshUsers();}catch(e){msg(errorText(e),true);}}
-async function refreshUsers(){try{const users=await rawCall('apiListUsers',AUTH_TOKEN);$('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Sin usuarios.</td></tr>';}catch(e){msg(errorText(e),true);}}
-async function createCompany(){try{const r=await rawCall('apiCreateCompany',AUTH_TOKEN,{name:$('newCompanyName').value,adminEmail:$('newCompanyEmail').value,adminPassword:$('newCompanyPassword').value,adminName:$('newCompanyAdminName').value});msg('Empresa creada. Se generó su base independiente.');$('newCompanyName').value='';$('newCompanyEmail').value='';$('newCompanyPassword').value='';$('newCompanyAdminName').value='';const cs=await rawCall('apiListCompanies',AUTH_TOKEN);$('companyPicker').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');}catch(e){msg(errorText(e),true);}}
+async function createUser(){
+  const btn=document.querySelector('#admin .actions button.gold');
+  if(btn.disabled)return;
+  btn.disabled=true;const original=btn.textContent;btn.textContent='Creando usuario...';
+  try{
+    await rawCall('apiCreateUser',AUTH_TOKEN,{name:$('newUserName').value,email:$('newUserEmail').value,dni:$('newUserDni').value,password:$('newUserPassword').value,role:$('newUserRole').value});
+    ['newUserName','newUserEmail','newUserDni','newUserPassword'].forEach(id=>$(id).value='');
+    msg('Usuario creado correctamente.');await refreshUsers();
+  }catch(e){msg(errorText(e),true);}
+  finally{btn.disabled=false;btn.textContent=original;}
+}
+async function refreshUsers(){
+  try{
+    const users=await rawCall('apiListUsers',AUTH_TOKEN);
+    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td>${u.status==='Activo' && u.role!=='SUPERADMIN'?'<button class="danger" onclick="deactivateUser(\\''+esc(u.id)+'\\')">Desactivar</button>':'—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
+  }catch(e){msg(errorText(e),true);}
+}
+async function deactivateUser(id){
+  if(!confirm('¿Desactivar este usuario? No podrá volver a ingresar, pero se conservarán sus registros e historial.'))return;
+  try{await rawCall('apiDeactivateUser',AUTH_TOKEN,id);msg('Usuario desactivado. Se conservó su historial.');await refreshUsers();}
+  catch(e){msg(errorText(e),true);}
+}
+async function createCompany(){try{const r=await rawCall('apiCreateCompany',AUTH_TOKEN,{name:$('newCompanyName').value,adminEmail:$('newCompanyEmail').value,adminPassword:$('newCompanyPassword').value,adminName:$('newCompanyAdminName').value,adminDni:$('newCompanyAdminDni').value});msg('Empresa creada. Se generó su base independiente.');$('newCompanyName').value='';$('newCompanyEmail').value='';$('newCompanyPassword').value='';$('newCompanyAdminName').value='';$('newCompanyAdminDni').value='';const cs=await rawCall('apiListCompanies',AUTH_TOKEN);$('companyPicker').innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');}catch(e){msg(errorText(e),true);}}
 
 
 function msg(t,err=false){$('message').textContent=t;$('message').className='status'+(err?' error':'');$('message').style.display='block';setTimeout(()=>$('message').style.display='none',4500);}
