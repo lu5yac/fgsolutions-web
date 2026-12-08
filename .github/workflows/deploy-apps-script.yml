@@ -57,18 +57,10 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           printf '{"scriptId":"%s","rootDir":"."}\\n' "$CLASP_SCRIPT_ID" > .clasp.json
 
-      - name: Validar secreto de implementación
-        env:
-          CLASP_DEPLOYMENT_ID: ${{ secrets.CLASP_DEPLOYMENT_ID }}
-        run: |
-          test -n "$CLASP_DEPLOYMENT_ID" || (echo "Falta el secreto CLASP_DEPLOYMENT_ID" && exit 1)
-
       - name: Publicar código en Apps Script
         working-directory: apps-script/control-obras
         run: clasp push --force
 
       - name: Actualizar implementación web existente
         working-directory: apps-script/control-obras
-        env:
-          CLASP_DEPLOYMENT_ID: ${{ secrets.CLASP_DEPLOYMENT_ID }}
-        run: clasp deploy -i "$CLASP_DEPLOYMENT_ID" -d "GitHub Actions $GITHUB_SHA"
+        run: clasp deploy -i "AKfycbzApsbRqI9hXVQYaMNfxwNUnSywCGP64czWSTNz2wMcF9RJYTeaDh7aOlw2jGQGrt8bEw" -d "GitHub Actions $GITHUB_SHA"
