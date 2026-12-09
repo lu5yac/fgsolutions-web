@@ -57,6 +57,7 @@ jobs:
         working-directory: apps-script/control-obras
         run: |
           clasp pull --versionNumber 54
+          rm -f Code.gs
           clasp push --force
 
       - name: Actualizar implementación web existente
