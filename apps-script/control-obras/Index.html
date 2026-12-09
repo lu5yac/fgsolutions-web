@@ -114,6 +114,7 @@
       <div class="field"><label>Filtrar por obra</label><select id="reportWork"></select></div>
       <div class="field"><label>Empleado</label><select id="reportEmployee"></select></div>
     </div>
+    <div class="field no-print" style="max-width:420px;margin:12px 0"><label>Buscar en el informe por empleado u obra</label><input id="reportSearch" type="search" placeholder="Escribí un nombre o una obra..."></div>
     <div class="actions no-print"><button onclick="renderReport()">Actualizar informe</button><button class="secondary" onclick="window.print()">Imprimir / Guardar PDF</button><button class="secondary" onclick="downloadCSV()">Exportar CSV</button></div>
     <div id="reportSummary" class="hint" style="margin:14px 0"></div>
     <div class="tablewrap"><table>
@@ -151,6 +152,7 @@
   <section id="audit" class="panel hidden">
     <div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Historial de cambios</h2><button class="secondary" onclick="loadAudit()">Actualizar historial</button></div>
     <p class="hint">Registra altas, modificaciones y bajas realizadas desde la aplicación. En cada movimiento conserva una copia de los datos anteriores y posteriores. Las bajas siguen desapareciendo de las listas operativas, pero quedan documentadas aquí.</p>
+    <div class="grid no-print" style="margin:12px 0"><div class="field"><label>Buscar en historial</label><input id="auditSearch" type="search" placeholder="Usuario, acción o registro..."></div><div class="field"><label>Desde</label><input id="auditFrom" type="date"></div><div class="field"><label>Hasta</label><input id="auditTo" type="date"></div><div class="field"><label>Acción</label><select id="auditAction"><option value="">Todas las acciones</option><option>ALTA</option><option>MODIFICACION</option><option>BAJA</option></select></div><div class="field"><label>Sección</label><select id="auditType"><option value="">Todas las secciones</option><option>Personal</option><option>Obras</option><option>Asistencia</option></select></div><div class="field" style="align-self:end"><button class="secondary" type="button" onclick="clearAuditFilters()">Limpiar filtros</button></div></div>
     <div class="tablewrap"><table><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Acción</th><th>Sección</th><th>Registro</th><th>Detalle</th></tr></thead><tbody id="auditRows"><tr><td colspan="6" class="empty">Abrí esta sección para consultar el historial.</td></tr></tbody></table></div>
   </section>
 
@@ -165,6 +167,7 @@
       <div class="field"><label>Perfil</label><select id="newUserRole"><option value="OPERADOR">Operador</option><option value="CONSULTA">Consulta</option><option value="ADMIN_EMPRESA">Administrador de empresa</option></select></div>
     </div>
     <div class="actions"><button class="gold" onclick="createUser()">Crear usuario</button><button class="secondary" onclick="refreshUsers()">Actualizar usuarios</button></div>
+    <div class="field no-print" style="max-width:420px;margin:14px 0"><label>Buscar usuario por nombre, correo, DNI o perfil</label><input id="userSearch" type="search" placeholder="Escribí para filtrar..."></div>
     <div class="tablewrap"><table><thead><tr><th>Nombre</th><th>Correo</th><th>DNI</th><th>Perfil</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="userRows"><tr><td colspan="6" class="empty">Consultá los usuarios.</td></tr></tbody></table></div>
     <div id="companyAdminBox" class="hidden" style="border-top:1px solid #e7ebf0;margin-top:20px;padding-top:18px">
       <h2>Alta de empresa</h2><p class="hint">Cada empresa nueva tendrá una hoja de cálculo independiente.</p>
@@ -179,6 +182,7 @@
 <script>
 let DATA={employees:[],works:[],attendance:[]};
 let AUDIT=[];
+let ADMIN_USERS=[];
 const $=id=>document.getElementById(id);
 let AUTH_TOKEN=sessionStorage.getItem('FG_TOKEN')||'';
 const API_MAP={getData:'apiGetData',saveEmployee:'apiSaveEmployee',saveWork:'apiSaveWork',saveAttendance:'apiSaveAttendance',deleteRecord:'apiDeleteRecord',getAuditData:'apiGetAuditData'};
@@ -202,9 +206,14 @@ async function createUser(){
 async function refreshUsers(){
   try{
     const users=await rawCall('apiListUsers',AUTH_TOKEN);
-    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><button class="secondary" onclick="updateUserDni('${esc(u.id)}')">Editar DNI</button> ${String(u.status||'').toLowerCase()!=='inactivo' && u.role!=='SUPERADMIN' ? `<button class="danger" onclick="deactivateUser('${esc(u.id)}')">Anular alta</button>` : '—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
+    ADMIN_USERS=users;renderUsers();
   }catch(e){msg(errorText(e),true);}
 }
+function renderUsers(){
+    const q=($('userSearch')?.value||'').trim().toLocaleLowerCase('es-AR');
+    const users=ADMIN_USERS.filter(u=>!q||[u.name,u.email,u.dni,u.role,u.status].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(q)));
+    $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.dni||'—')}</td><td>${esc(u.role)}</td><td>${esc(u.status)}</td><td><button class="secondary" onclick="updateUserDni('${esc(u.id)}')">Editar DNI</button> ${String(u.status||'').toLowerCase()!=='inactivo' && u.role!=='SUPERADMIN' ? `<button class="danger" onclick="deactivateUser('${esc(u.id)}')">Anular alta</button>` : '—'}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Sin usuarios.</td></tr>';
+  }
 async function updateUserDni(id){
   const dni=prompt('Ingresá el DNI del usuario (7 u 8 números):');
   if(dni===null)return;
@@ -294,7 +303,9 @@ async function loadAudit(){
   catch(e){body.innerHTML=`<tr><td colspan="6" class="empty">${esc(errorText(e))}</td></tr>`;}
 }
 function renderAudit(){
-  $('auditRows').innerHTML=AUDIT.length?AUDIT.map(x=>{
+  const q=($('auditSearch')?.value||'').trim().toLocaleLowerCase('es-AR'),from=$('auditFrom')?.value||'',to=$('auditTo')?.value||'',action=$('auditAction')?.value||'',type=$('auditType')?.value||'';
+  const rows=AUDIT.filter(x=>{const d=String(x.FechaHora||'').slice(0,10);return (!from||d>=from)&&(!to||d<=to)&&(!action||x.Accion===action)&&(!type||x.Tipo===type)&&(!q||[x.Usuario,x.Accion,x.Tipo,x.Resumen,x.RegistroID].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(q)));});
+  $('auditRows').innerHTML=rows.length?rows.map(x=>{
     const before=x.Antes||'—',after=x.Despues||'—';
     return `<tr><td>${esc(x.FechaHora)}</td><td>${esc(x.Usuario||'No disponible')}</td><td><span class="badge">${esc(x.Accion)}</span></td><td>${esc(x.Tipo)}</td><td>${esc(x.Resumen||x.RegistroID)}</td><td><details><summary>Ver datos</summary><div class="auditdetail"><b>Antes:</b><pre>${esc(before)}</pre><b>Después:</b><pre>${esc(after)}</pre></div></details></td></tr>`;
   }).join(''):'<tr><td colspan="6" class="empty">Todavía no hay cambios registrados.</td></tr>';
@@ -310,7 +321,8 @@ function renderAttendance(){
 }
 function clearAttendanceFilters(){['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).value='');renderAttendance();}
 function renderReport(){
-  const rows=filtered().filter(x=>(!$('reportWork').value||x.ObraID===$('reportWork').value)&&(!$('reportEmployee').value||x.EmpleadoID===$('reportEmployee').value));
+  const q=($('reportSearch')?.value||'').trim().toLocaleLowerCase('es-AR');
+  const rows=filtered().filter(x=>(!$('reportWork').value||x.ObraID===$('reportWork').value)&&(!$('reportEmployee').value||x.EmpleadoID===$('reportEmployee').value)&&(!q||[x.Empleado,x.Obra].some(v=>String(v||'').toLocaleLowerCase('es-AR').includes(q))));
   const map={};
   rows.forEach(x=>{
     const k=x.Empleado+'|'+x.Obra;
@@ -333,6 +345,9 @@ function showTab(id){
   document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.tab===id);b.classList.toggle('secondary',b.dataset.tab!==id);});
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);if(b.dataset.tab==='audit')loadAudit();if(b.dataset.tab==='admin')refreshUsers();}));
+['reportSearch'].forEach(id=>$(id).addEventListener('input',renderReport));
+['auditSearch','auditFrom','auditTo','auditAction','auditType'].forEach(id=>$(id).addEventListener('input',renderAudit));
+$('userSearch').addEventListener('input',renderUsers);
 ['peopleSearch','worksSearch'].forEach(id=>$(id).addEventListener('input',renderAll));['from','to','reportWork','reportEmployee'].forEach(id=>$(id).addEventListener('change',()=>{renderReport();if(id==='from'||id==='to'){const a=filtered();$('sRecords').textContent=a.length;$('sHours').textContent=decimal(a.reduce((s,x)=>s+Number(x.Horas||0),0));}}));['attFrom','attTo','attEmployee','attWork','attState'].forEach(id=>$(id).addEventListener('change',renderAttendance));
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 (async function start(){if(AUTH_TOKEN){try{const r=await rawCall('getSession',AUTH_TOKEN);window.ACTIVE_COMPANY_ID=r.companyId;showApp(r.user,r.companies||[]);return;}catch(e){sessionStorage.removeItem('FG_TOKEN');AUTH_TOKEN='';}}$('loginPanel').classList.remove('hidden');$('appPanel').classList.add('hidden');})();
