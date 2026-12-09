@@ -1,2 +1,0 @@
-Restaurar el código fuente de Apps Script desde la versión estable 54.
-Reintento de recuperación de fuente estable.
