@@ -1,1 +1,0 @@
-Activar restauración de la implementación de FG Control de Obras a la versión 54.
