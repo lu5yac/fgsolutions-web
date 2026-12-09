@@ -4,10 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "apps-script/control-obras/Code.gs"
-      - "apps-script/control-obras/Index.html"
-      - "apps-script/control-obras/appsscript.json"
-      - ".github/workflows/deploy-apps-script.yml"
+      - "rollback-trigger.txt"
   workflow_dispatch:
 
 permissions:
@@ -56,10 +53,9 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           printf '{"scriptId":"%s","rootDir":"."}\n' "$CLASP_SCRIPT_ID" > .clasp.json
 
-      - name: Publicar código en Apps Script
-        working-directory: apps-script/control-obras
-        run: clasp push --force
+      - name: Mantener el código fuente sin cambios
+        run: echo "Se restaura una versión ya publicada; no se modifica el código fuente."
 
       - name: Actualizar implementación web existente
         working-directory: apps-script/control-obras
-        run: clasp deploy -i "AKfycbxgMixc7jrz4Ab-J59hpu7JAF77HFsHos3Ipi7qzDFSmDjVdVmrhr7dTWJrYET5B28SHw" -d "GitHub Actions $GITHUB_SHA"
+        run: clasp deploy -i "AKfycbxgMixc7jrz4Ab-J59hpu7JAF77HFsHos3Ipi7qzDFSmDjVdVmrhr7dTWJrYET5B28SHw" -v 54 -d "Restauración de versión anterior estable"
