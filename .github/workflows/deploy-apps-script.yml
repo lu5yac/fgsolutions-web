@@ -1,6 +1,10 @@
 name: Deploy FG Control de Obras
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "restore-source-trigger.txt"
   workflow_dispatch:
 
 permissions:
@@ -49,8 +53,11 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           printf '{"scriptId":"%s","rootDir":"."}\n' "$CLASP_SCRIPT_ID" > .clasp.json
 
-      - name: Mantener el código fuente sin cambios
-        run: echo "Se restaura una versión ya publicada; no se modifica el código fuente."
+      - name: Recuperar el código fuente de la versión estable 54
+        working-directory: apps-script/control-obras
+        run: |
+          clasp pull --versionNumber 54
+          clasp push --force
 
       - name: Actualizar implementación web existente
         working-directory: apps-script/control-obras
