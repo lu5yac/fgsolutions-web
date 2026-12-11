@@ -16,13 +16,13 @@
 .promo-video{padding:58px 0;background:#071426;color:#fff}
 .promo-video .section-head__title{color:#fff}
 .promo-video .section-head p:last-child{color:#c6d2e1}
-.promo-video__layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:34px;align-items:center}
+.promo-video__layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
 .promo-video__frame{position:relative;width:100%;aspect-ratio:16/9;background:#000;border:1px solid rgba(201,162,39,.45);border-radius:16px;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.28)}
 .promo-video__frame iframe{width:100%;height:100%;border:0;position:absolute;inset:0}
 .promo-video__item{min-width:0}.promo-video__item .promo-video__label{margin:12px 0 0}.promo-video__copy h3{font:800 clamp(23px,3vw,32px)/1.15 "Plus Jakarta Sans",sans-serif;margin:0 0 14px}
 .promo-video__copy p{color:#c6d2e1;margin:0 0 20px}
 .promo-video__label{color:#e0b83f;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800;margin:0 0 10px}
-@media(max-width:760px){.promo-video__layout{grid-template-columns:1fr;gap:22px}.promo-video{padding:42px 0}}
+@media(max-width:900px){.promo-video__layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}@media(max-width:600px){.promo-video__layout{grid-template-columns:1fr;gap:22px}.promo-video{padding:42px 0}}
 
 </style>
 </head>
